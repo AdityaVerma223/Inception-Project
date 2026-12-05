@@ -1,79 +1,80 @@
-# PANORAMA — Personalised Study Planning & Prioritisation
+# Inception — Personalised Study Planning & Prioritisation
 
-> **Tagline:** *"Not just when it's due. When to start, and how long."*  
+> **Tagline:** *"For the love of calm focused study."*  
 > **Course:** B.Tech CSE (AI/ML) – First Year  
 > **Student:** Aditya Verma  
 > **Institution:** Mirai School of Technology  
 
-PANORAMA is an opinionated, distraction-free study planning application designed to eliminate academic decision paralysis for first-year college students. It turns overlapping deadlines, topic confidence levels, and hard daily time budgets into a calm, prioritized study schedule that never exceeds available study time.
+Inception is an academic study planning and focus workspace built with React, TypeScript, Vite, Tailwind CSS, GSAP, and Supabase. It combines a deterministic task priority engine, subject confidence tracking, weekly timetable blocks, a sound-reactive WebGL Focus Timer, procedural focus soundscapes, active recall flashcards, and optional cloud synchronization.
 
 ---
 
-## 🌟 Core Product Features
+## Assignment Submission
 
-1. **Deterministic Prioritisation Engine:**  
-   Calculates priority using an objective mathematical scoring formula:
-   $$\text{Priority Score } (P) = (0.45 \times S_{\text{urgency}}) + (0.30 \times S_{\text{importance}}) + (0.25 \times S_{\text{confidence}})$$
-   - Urgency ($S_{\text{urgency}}$): Proximity to deadline (today: 100, tomorrow: 85, etc.).
-   - Importance ($S_{\text{importance}}$): Weight of assignment/exam (High: 100, Medium: 70, Low: 40).
-   - Topic Confidence ($S_{\text{confidence}}$): Self-assessed syllabus mastery (Low: 100, Medium: 65, High: 30).
+### **Live Product**
+- **Cloudflare Workers URL:** [https://inception.av647247.workers.dev](https://inception.av647247.workers.dev)
+- **Deployment Config:** [`wrangler.jsonc`](wrangler.jsonc) serves `./inception-web/dist` with SPA fallback (`"not_found_handling": "single-page-application"`). Deployment guide in [`DEPLOY.md`](DEPLOY.md).
 
-2. **What-If Dynamic Time Budget Slider:**  
-   Adjust your daily available minutes (30m to 360m) to see tasks automatically allocate or defer in real-time using a greedy budget-packing algorithm.
+### **Traffic Dashboard**
+- **NEEDS INFO** — No analytics, telemetry, or public traffic dashboard URL is configured or documented in this repository (and no tracking code has been added).
+- **Required from project owner:** Provide the live Cloudflare Web Analytics / Workers Observability dashboard URL (or exported traffic metrics/screenshot) if required for grading.
 
-3. **Knowledge Mastery Mosaic:**  
-   Interactive topic confidence grid (*Low, Medium, High*) with quick one-click confidence adjustment.
-
-4. **Ambient Focus Studio (Cockpit):**  
-   Distraction-free focus timer with SVG pulse ring, procedural Web Audio ambient sound generation (*Rain, Ocean Waves, White Noise, Chime*), and celebratory confetti. Zero external audio assets required.
-
-5. **Cloud Synchronization & Offline-First Resiliency:**  
-   Synchronizes across devices via Supabase PostgreSQL with strict Row Level Security (RLS). Caches the last known state in `localStorage` so the app opens instantly and safely read-only with an **Offline Banner** when network is unavailable.
-
-6. **Guest Mode & Seamless Account Import:**  
-   First-time visitors can explore immediately in **Guest Mode** with zero friction. When ready to sync across devices, a one-time import migrates all local coursework into their cloud account.
-
----
-
-## 🛠️ Technology Stack
-
-- **Frontend Architecture:** Vanilla Semantic HTML5, Modular CSS3, and ES6+ JavaScript.
-- **Zero Build Step:** Runs directly from static files without Node.js, Webpack, Vite, or Babel.
-- **Cloud Database & Auth:** [Supabase](https://supabase.com/) (PostgreSQL 15 + Supabase Auth).
-  - Pinned `@supabase/supabase-js` UMD bundle is vendored locally into `js/vendor/` with zero runtime CDN dependency.
-  - Strict Row Level Security (RLS) on all 6 tables (`profiles`, `user_settings`, `subjects`, `topics`, `tasks`, `study_sessions`).
-- **Static Hosting:** Cloudflare Pages / Workers Static Assets (`wrangler.jsonc`) and GitHub Pages.
-- **Security:** Content Security Policy (CSP) restricting execution to `'self'`, Google Fonts, and the project's Supabase instance. Zero secret keys or `service_role` credentials in code.
-
----
-
-## 🚀 Live Links & Local Execution
-
-- **Live Production URL (Cloudflare Workers):** [https://inception.av647247.workers.dev](https://inception.av647247.workers.dev)
-- **Deployment Guide:** See [`DEPLOY.md`](DEPLOY.md)
-- **GitHub Pages Mirror:** [https://adityaverma223.github.io/Inception-Project/](https://adityaverma223.github.io/Inception-Project/)
+### **GitHub Repository**
 - **Repository:** [https://github.com/AdityaVerma223/Inception-Project](https://github.com/AdityaVerma223/Inception-Project)
-- **Local Testing:** Serve via any static server or open `index.html` in modern Safari/Chrome:
-  ```bash
-  python3 -m http.server 8000
-  # Open http://localhost:8000
-  ```
+
+### **Demo Account**
+- **NEEDS INFO** — Visitors can use the full app immediately in **Guest Mode** with pre-seeded subjects, tasks, timetable slots, and flashcards stored in browser `localStorage` (`inception-study-planner-v1`). No dedicated email/password demo credentials exist in the repository.
+- **Required from project owner:** If graders need a signed-in Supabase cloud-sync account, provide a pre-confirmed demo email and password.
+
+### **Routes and Features**
+- **Primary Routes:** Landing showcase (`/` / `#home`), Study Hub overview (`#study`), and module routes (`#study/subjects`, `#study/tasks`, `#study/timetable`, `#study/focus-timer`, `#study/soundscapes`, `#study/flashcards`, `#study/progress`).
+- **Full Feature Catalog:** See [`Features.md`](Features.md).
+
+### **Design Documentation**
+- **Visual & Motion Specification:** See [`design.md`](design.md) for Inception's light/dark token palette, typography, Doors hero choreography, Study Hub layout, responsive breakpoints, and reduced-motion behavior.
 
 ---
 
-## ⚠️ Honest Limitations
+## Technology Stack
 
-- **Supabase Free-Tier Pause:** On Supabase free tier, projects pause after 7 consecutive days of inactivity. If paused, restore the project in 1-click via the Supabase dashboard.
-- **Email Delivery Limits:** Supabase's default shared SMTP rate limits confirmation emails to ~3-4 emails per hour. For high volume, configure custom SMTP (e.g., Resend, Brevo, SendGrid) as documented in `supabase/SETUP.md`.
-- **Account Deletion Scope:** True deletion of records from Supabase's internal `auth.users` requires a server-side administrative service function (which is deferred in static browser architectures to protect secret keys). The application includes a self-service **"Delete all my data"** option in Settings that permanently purges all subjects, topics, tasks, and study records from the cloud database and signs out.
+- **Frontend (`inception-web/`):** React 19, TypeScript, Vite 6, Tailwind CSS v4 (`@tailwindcss/vite`), GSAP (`gsap` / `@gsap/react`), Lucide React, and custom WebGL/Canvas glass & sound-reactive components.
+- **Cloud Database & Auth:** [Supabase](https://supabase.com/) (`@supabase/supabase-js` + PostgreSQL with Row Level Security across user tables).
+- **Hosting & Keep-Alive:** Cloudflare Workers Static Assets (`wrangler.jsonc`) plus a scheduled keep-alive worker (`workers/keep-alive`) running every 6 hours (`0 */6 * * *`).
+- **Local Persistence:** Works immediately offline/in Guest Mode via browser `localStorage`, with one-time workspace import upon sign-in.
 
 ---
 
-## 📄 Documentation Directory
+## Local Development
 
-- [`supabase/schema.sql`](supabase/schema.sql): Complete PostgreSQL schema with triggers, foreign keys, and RLS policies.
-- [`supabase/SETUP.md`](supabase/SETUP.md): Dashboard configuration guide and 5-step RLS isolation test script.
-- [`DEPLOY.md`](DEPLOY.md): Step-by-step Cloudflare static asset deployment and Supabase redirect configuration.
-- [`design.md`](design.md): Design tokens, typography, visual hierarchy, and color palettes.
-- [`flow.md`](flow.md): User journey maps and worked mathematical scoring examples.
-- [`projectAnalysis.md`](projectAnalysis.md): Comprehensive architectural analysis.
+```bash
+cd inception-web
+pnpm install
+pnpm dev
+```
+
+Production build check:
+
+```bash
+cd inception-web
+pnpm typecheck
+pnpm build
+```
+
+---
+
+## Known Limitations
+
+- **Supabase Free-Tier Activity:** Free-tier Supabase projects pause after extended inactivity; `workers/keep-alive` (`0 */6 * * *`) pings `public.health_ping` once configured as described in [`DEPLOY.md`](DEPLOY.md).
+- **Shared SMTP Rate Limits:** Supabase's default shared email provider limits confirmation/reset emails; configure custom SMTP in the Supabase dashboard for production volume (see [`supabase/SETUP.md`](supabase/SETUP.md)).
+- **Phone Auth Disabled by Default:** `VITE_ENABLE_PHONE_AUTH` defaults to `false` in [`DEPLOY.md`](DEPLOY.md); email/password sign-in and guest mode are active by default.
+
+---
+
+## Documentation Directory
+
+- [`Features.md`](Features.md): Verified routes, Study Hub modules, priority engine, audio tracks, and guest/cloud capabilities.
+- [`design.md`](design.md): Current Inception design tokens, typography, navigation architecture, responsive rules, and motion specification.
+- [`DEPLOY.md`](DEPLOY.md): Cloudflare Workers deployment and `workers/keep-alive` cron setup.
+- [`supabase/SETUP.md`](supabase/SETUP.md): Supabase project setup, URL configuration, and 5-step RLS isolation test.
+- [`supabase/schema.sql`](supabase/schema.sql): PostgreSQL schema, triggers, and Row Level Security policies.
+- [`flow.md`](flow.md) & [`projectAnalysis.md`](projectAnalysis.md): Earlier MVP planning-engine notes and relational storage reference.

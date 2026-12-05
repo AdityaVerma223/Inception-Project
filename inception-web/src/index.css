@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #fff;
+  --intro-background: #fff;
+  --guide: #48484821;
+  --theme-background: rgb(255, 255, 255);
+  --theme-surface-soft: rgb(229, 229, 229);
+  --feature-card-background: #f0f0f0;
+  --theme-surface-strong: rgb(23, 23, 23);
+  --theme-ink: rgb(23, 23, 23);
+  --theme-ink-muted: rgba(23, 23, 23, 0.58);
+  --theme-ink-faint: rgba(23, 23, 23, 0.45);
+  --theme-button-ink: rgb(242, 242, 242);
+  --theme-border: rgba(23, 23, 23, 0.12);
+  --theme-border-strong: rgba(23, 23, 23, 0.18);
+  --theme-section-dark: rgb(23, 23, 23);
+  --theme-section-dark-ink: rgb(242, 242, 242);
+  --theme-section-light: rgb(215, 215, 215);
+  --theme-section-light-ink: rgb(23, 23, 23);
+  --components-selection-background: rgb(242, 242, 242);
+  --theme-transition-duration: 0.42s;
+  --theme-transition-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #000;
+  --intro-background: #000;
+  --guide: #f2f2f22e;
+  --theme-background: rgb(0, 0, 0);
+  --theme-surface-soft: rgb(29, 29, 29);
+  --feature-card-background: #242424;
+  --theme-surface-strong: rgb(242, 242, 242);
+  --theme-ink: rgb(242, 242, 242);
+  --theme-ink-muted: rgba(242, 242, 242, 0.62);
+  --theme-ink-faint: rgba(242, 242, 242, 0.44);
+  --theme-button-ink: rgb(0, 0, 0);
+  --theme-border: rgba(242, 242, 242, 0.14);
+  --theme-border-strong: rgba(242, 242, 242, 0.2);
+  --theme-section-dark: rgb(0, 0, 0);
+  --theme-section-dark-ink: rgb(242, 242, 242);
+  --theme-section-light: rgb(36, 36, 36);
+  --theme-section-light-ink: rgb(242, 242, 242);
+  --components-selection-background: rgb(29, 29, 29);
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--theme-background);
+    color: var(--theme-ink);
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}

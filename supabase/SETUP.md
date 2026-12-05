@@ -1,4 +1,4 @@
-# PANORAMA — Supabase Setup & RLS Isolation Verification Guide
+# Inception — Supabase Setup & RLS Isolation Verification Guide
 
 This guide provides step-by-step instructions for configuring your Supabase project in the Supabase Dashboard, applying the database schema, setting up authentication, and verifying the 5-step Row Level Security (RLS) data isolation test.
 
@@ -9,7 +9,7 @@ This guide provides step-by-step instructions for configuring your Supabase proj
 1. **Log in to Supabase**: Navigate to [https://supabase.com/dashboard](https://supabase.com/dashboard) and log in.
 2. **Create New Project**:
    - Organization: Select your organization.
-   - Name: `PANORAMA` (or your preferred name).
+   - Name: `Inception` (or your preferred name).
    - Database Password: Generate a secure password and save it in your password manager.
    - Region: Choose the region closest to India (e.g., `Singapore - ap-southeast-1` or `Mumbai - ap-south-1`).
    - Click **Create new project**.
@@ -42,7 +42,7 @@ You must adjust the following settings manually in your Supabase dashboard:
 - Go to **Authentication** -> **URL Configuration**.
 - **Site URL**:
   - For local development: `http://localhost:8000` (or `http://127.0.0.1:8000` / `http://localhost:5500`)
-  - For production: Your Cloudflare URL (e.g., `https://panorama-app.pages.dev` or `https://panorama.workers.dev`)
+  - For production: Your Cloudflare URL (e.g., `https://inception.av647247.workers.dev` or `https://inception.pages.dev`)
 - **Redirect URLs**:
   - Add each of the following URLs so magic links, password resets, and confirmation links work:
     - `http://localhost:8000/#/app/dashboard`
@@ -50,14 +50,14 @@ You must adjust the following settings manually in your Supabase dashboard:
     - `http://127.0.0.1:8000/#/app/dashboard`
     - `https://*.pages.dev/**`
     - `https://*.workers.dev/**`
-    - *(Add your custom domain when connected, e.g. `https://panorama.yourdomain.com/**`)*
+    - *(Add your custom domain when connected, e.g. `https://inception.yourdomain.com/**`)*
 - Click **Save**.
 
 ### 3. Email Confirmation Choice
 - Go to **Authentication** -> **Providers** -> **Email**.
 - **Confirm email**:
   - **Recommended for Testing**: You can toggle **Confirm email** OFF initially for rapid friction-free testing. Users will be automatically logged in immediately upon sign-up.
-  - **Production Mode**: Toggle **Confirm email** ON. When enabled, PANORAMA automatically presents a dedicated "Check your inbox" screen with a resend button and instructions.
+  - **Production Mode**: Toggle **Confirm email** ON. When enabled, Inception automatically presents a dedicated "Check your inbox" screen with a resend button and instructions.
 - **Secure email change**: Enabled (default).
 - Click **Save**.
 
@@ -66,14 +66,14 @@ You must adjust the following settings manually in your Supabase dashboard:
 - For production, go to **Project Settings** -> **Authentication** -> **SMTP Settings**.
 - Enable **Custom SMTP** and provide details from Resend, SendGrid, Amazon SES, or Brevo:
   - Sender email: `noreply@yourdomain.com`
-  - Sender name: `PANORAMA Study Planner`
+  - Sender name: `Inception Study Planner`
   - Host, Port, Username, Password.
 
 ---
 
 ## Part 3: 5-Step RLS Isolation Test
 
-PANORAMA enforces strict Row Level Security (RLS) on all 6 tables (`profiles`, `user_settings`, `subjects`, `topics`, `tasks`, `study_sessions`). Follow this 5-step test script to prove that User B cannot read, alter, or delete User A's data.
+Inception enforces strict Row Level Security (RLS) on all 6 tables (`profiles`, `user_settings`, `subjects`, `topics`, `tasks`, `study_sessions`). Follow this 5-step test script to prove that User B cannot read, alter, or delete User A's data.
 
 You can execute this test directly in the Supabase **SQL Editor** or through two separate browser sessions (one standard window, one incognito window).
 

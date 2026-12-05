@@ -1,6 +1,6 @@
-# PANORAMA — Comprehensive Project Analysis & Architecture Specification
+# Inception — Comprehensive Project Analysis & Architecture Specification
 
-> **Project:** PANORAMA (Personalised Study Planning and Prioritisation)  
+> **Project:** Inception (Personalised Study Planning and Prioritisation)  
 > **Tagline:** *"From scattered pieces to the bigger picture."*  
 > **Target Audience:** First-year university students managing multiple academic subjects, assignments, exams, and fluctuating schedules.  
 > **Primary References:** `design.md` (Design System & Visual Spec) and `flow.md` (Application Flow & User Journey).  
@@ -10,13 +10,13 @@
 
 ## 1. What the Project Is
 
-**PANORAMA** is a minimalist, responsive, client-side web application designed to eliminate academic decision paralysis for university students. 
+**Inception** is a minimalist, responsive, client-side web application designed to eliminate academic decision paralysis for university students. 
 
 ### The Core Problem
 First-year university students frequently struggle to balance coursework, projects, revision, and personal commitments across 4–6 demanding subjects. When faced with multiple overlapping deadlines, students often default to studying what feels easiest or most comfortable rather than what is most critical, resulting in last-minute cramming, poor grades, and elevated stress.
 
 ### The Solution & Core Value Proposition
-PANORAMA provides an objective, deterministic planning engine that translates scattered academic obligations into a realistic, sequenced daily study schedule. Rather than overwhelming students with complex calendars or unconstrained to-do lists, PANORAMA:
+Inception provides an objective, deterministic planning engine that translates scattered academic obligations into a realistic, sequenced daily study schedule. Rather than overwhelming students with complex calendars or unconstrained to-do lists, Inception:
 1. Deconstructs academic subjects into granular syllabus topics with subjective **confidence ratings** (*Low, Medium, High*).
 2. Captures discrete **academic tasks** with deadlines, estimated durations, and importance tiers.
 3. Takes the student's **daily available study time** (e.g., 120 minutes) as a hard constraint.
@@ -54,7 +54,7 @@ To preserve the focused MVP definition in `flow.md`:
 
 ## 3. Required Website Pages & View Architecture
 
-In accordance with Section 4.2 of `design.md`, PANORAMA operates as a Single-Page Application (SPA) where each view is represented by a `<section class="view-panel" id="view-[name]">` container. Only one view is `.active` at any given time, managed via vanilla JavaScript DOM toggling.
+In accordance with Section 4.2 of `design.md`, Inception operates as a Single-Page Application (SPA) where each view is represented by a `<section class="view-panel" id="view-[name]">` container. Only one view is `.active` at any given time, managed via vanilla JavaScript DOM toggling.
 
 ```
 +----------------------------------------------------------------------------------------------------+
@@ -147,7 +147,7 @@ In accordance with Section 4.2 of `design.md`, PANORAMA operates as a Single-Pag
 ## 4. Required Functionality & Mathematical Logic
 
 ### 4.1 Prioritisation Engine (Deterministic Scoring)
-The core differentiator of PANORAMA is its deterministic, mathematically sound algorithm that avoids black-box heuristics or unpredictable AI behavior.
+The core differentiator of Inception is its deterministic, mathematically sound algorithm that avoids black-box heuristics or unpredictable AI behavior.
 
 #### Mathematical Formula
 For every uncompleted task $i$, the Priority Score $P_i$ is computed as:
@@ -179,7 +179,7 @@ $$P_i = (0.45 \times S_{urgency}) + (0.30 \times S_{importance}) + (0.25 \times 
    - *No Topic Linked / General:* **50** (Neutral baseline)
 
 ### 4.2 Greedy Time-Budget Packing Algorithm
-Once all tasks are scored, PANORAMA schedules tasks within the student's available time limit:
+Once all tasks are scored, Inception schedules tasks within the student's available time limit:
 1. Filter out all completed tasks (`isCompleted === true`).
 2. Calculate $P_i$ for all remaining candidate tasks.
 3. Sort tasks in descending order of $P_i$.
@@ -200,7 +200,7 @@ Once all tasks are scored, PANORAMA schedules tasks within the student's availab
 
 ```mermaid
 flowchart TD
-    Start([User Opens PANORAMA]) --> CheckData{Existing Data in localStorage?}
+    Start([User Opens Inception]) --> CheckData{Existing Data in localStorage?}
     CheckData -- No --> EmptyDashboard[Dashboard: Empty State]
     EmptyDashboard --> StepSubjects[1. Add Subjects & Colors]
     StepSubjects --> StepTopics[2. Add Topics & Set Confidence]
@@ -224,14 +224,14 @@ flowchart TD
 
 ### Workflow 1: New Student First-Run Onboarding
 1. **Landing:** Student opens application; dashboard recognizes that `panorama_subjects` is empty.
-2. **Setup Prompt:** Displays an encouraging empty-state banner: *"Welcome to PANORAMA! Start by adding your current subjects."*
+2. **Setup Prompt:** Displays an encouraging empty-state banner: *"Welcome to Inception! Start by adding your current subjects."*
 3. **Subjects & Topics:** Student enters course titles (e.g., Mathematics, DSA, Chemistry) and assigns colors. Under each subject, adds current syllabus topics and taps the confidence pill (*Low, Medium, High*).
 4. **Task Entry:** Student navigates to "Add Task", inputs upcoming assignments and exams with due dates and estimated durations.
 5. **Daily Scheduling:** Student clicks "Daily Plan", inputs today's available study window (e.g., 120 minutes), and clicks "Generate Prioritised Plan".
 6. **Execution:** Student sees exactly what to work on first, with rationale tags explaining why.
 
 ### Workflow 2: Daily Recurring Study Routine
-1. **Morning Check:** Student opens PANORAMA; dashboard reflects the current date and shows pending obligations.
+1. **Morning Check:** Student opens Inception; dashboard reflects the current date and shows pending obligations.
 2. **Time Commitment:** Student enters realistic time budget for the day (e.g., 90 minutes).
 3. **Plan Inspection:** Student reviews the generated ranked queue.
 4. **Execution & Checkoff:** As study blocks are completed, student clicks the completion checkbox. The UI immediately strikes through the item, updates remaining time, and prevents that task from appearing in future planning runs.
@@ -280,7 +280,7 @@ Inception Project/
 
 ## 7. Database & Storage Requirements
 
-Since PANORAMA operates strictly client-side, the "database" is implemented as a partitioned schema within browser `localStorage`.
+Since Inception operates strictly client-side, the "database" is implemented as a partitioned schema within browser `localStorage`.
 
 ### 7.1 Relational Schema Definitions
 

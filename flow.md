@@ -1,4 +1,4 @@
-# PANORAMA — Application Flow & User Journey
+# Inception — Application Flow & User Journey
 
 > **Project Tagline:** *From scattered pieces to the bigger picture.*  
 > **Target Audience:** First-year university students managing multiple academic subjects, assignments, exams, and fluctuating schedules.  
@@ -9,7 +9,7 @@
 
 ## 1. System Architecture & Relational Data Model
 
-PANORAMA runs entirely in the student's browser without requiring server-side databases or third-party cloud accounts. All application state is structured and persisted using standard browser `localStorage`.
+Inception runs entirely in the student's browser without requiring server-side databases or third-party cloud accounts. All application state is structured and persisted using standard browser `localStorage`.
 
 ### 1.1 Relational Architecture Diagram
 
@@ -300,7 +300,7 @@ The core workflow strictly guides the student from a blank slate to an actionabl
 #### Application Response:
 - Validates the entered time ($> 0$ minutes).
 - Retrieves all uncompleted tasks (`isCompleted === false`) from `panorama_tasks`.
-- Triggers the PANORAMA Prioritisation Engine (see Section 3 for the mathematical formula).
+- Triggers the Inception Prioritisation Engine (see Section 3 for the mathematical formula).
 - Computes priority scores for each candidate task.
 - Sorts tasks in descending priority order.
 - Applies a greedy packing algorithm to fit the highest-priority tasks into the 120-minute allocation without exceeding the limit.
@@ -338,7 +338,7 @@ The core workflow strictly guides the student from a blank slate to an actionabl
 
 ## 3. Daily Prioritisation Engine & Mathematical Logic
 
-The core value of PANORAMA lies in eliminating decision paralysis. First-year students often study what feels easiest rather than what is most critical. The prioritisation engine synthesizes five core variables into a single deterministic **Priority Score ($P$)**:
+The core value of Inception lies in eliminating decision paralysis. First-year students often study what feels easiest rather than what is most critical. The prioritisation engine synthesizes five core variables into a single deterministic **Priority Score ($P$)**:
 
 ```
 P = (W_urgency * S_urgency) + (W_importance * S_importance) + (W_confidence * S_confidence)
@@ -467,7 +467,7 @@ To maintain data integrity without a complex SQL backend, the application execut
 
 1. **Subject Deletion:**
    - When a Subject is deleted, all associated child Topics (`topic.subjectId === subject.id`) are automatically pruned from `panorama_topics`.
-   - Associated Tasks can either be cascaded or unlinked (`task.subjectId = null`, flagged with an alert *"Subject removed"*). In PANORAMA, tasks linked to deleted subjects are pruned to prevent orphaned data.
+   - Associated Tasks can either be cascaded or unlinked (`task.subjectId = null`, flagged with an alert *"Subject removed"*). In Inception, tasks linked to deleted subjects are pruned to prevent orphaned data.
 2. **Topic Deletion:**
    - When a Topic is deleted, Tasks linked to that topic have their `topicId` reset to `null`. The tasks remain valid, inheriting a neutral confidence score (50).
 3. **Task Completion:**
