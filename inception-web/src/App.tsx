@@ -3,8 +3,7 @@ import { type RouteId, type StudySectionSlug } from '@/content';
 import { LoadingStage } from '@/components/shell/LoadingStage';
 import { Navbar } from '@/components/shell/Navbar';
 import { Footer } from '@/components/shell/Footer';
-import { HeroSection } from '@/components/sections/HeroSection';
-import { StandoutSection } from '@/components/sections/StandoutSection';
+import { OptimusLanding } from '@/components/landing/OptimusLanding';
 import { FeatureCarouselSection } from '@/components/sections/FeatureCarouselSection';
 import { ShowcaseSection } from '@/components/sections/ShowcaseSection';
 import { FinaleSection } from '@/components/sections/FinaleSection';
@@ -74,7 +73,7 @@ function InceptionShell() {
               ? `#study/${section}`
               : '#study'
             : hash || '';
-      } catch {}
+      } catch { }
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (hash && targetRoute === 'home') {
@@ -122,7 +121,7 @@ function InceptionShell() {
         if (window.location.hash !== '#signin') {
           window.history.replaceState(null, '', '#signin');
         }
-      } catch {}
+      } catch { }
     } else if (initial.explicitSignIn && window.location.hash === '#signin' && !signInOpen) {
       openSignIn(null);
     }
@@ -174,7 +173,7 @@ function InceptionShell() {
     setRoute('home');
     try {
       window.location.hash = '';
-    } catch {}
+    } catch { }
     requestAnimationFrame(() => {
       surfaceRef.current?.scrollTo({ top: 0, behavior: 'auto' });
     });
@@ -190,7 +189,7 @@ function InceptionShell() {
           if (window.location.hash !== '#signin') {
             window.history.pushState(null, '', '#signin');
           }
-        } catch {}
+        } catch { }
         surfaceRef.current?.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
@@ -235,7 +234,7 @@ function InceptionShell() {
         openSignIn({ route: 'study', section: next.section });
         try {
           window.history.replaceState(null, '', '#signin');
-        } catch {}
+        } catch { }
         return;
       }
       if (next.route === 'home') {
@@ -308,14 +307,12 @@ function InceptionShell() {
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               onOpenSearch={() => setCmdOpen(true)}
-              sessionCount={167 + store.state.completedSessions}
+              sessionCount={store.state.completedSessions}
             />
 
             {route === 'home' ? (
               <>
-                <HeroSection ready={revealed} onNavigate={handleNavigate} />
-
-                <StandoutSection onNavigate={handleNavigate} ready={revealed} />
+                <OptimusLanding ready={revealed} onNavigate={handleNavigate} />
 
                 <FeatureCarouselSection ready={revealed} />
 
@@ -326,7 +323,7 @@ function InceptionShell() {
                   <Footer
                     onNavigate={handleNavigate}
                     onScrollTop={handleScrollTop}
-                    sessionCount={270 + store.state.completedSessions}
+                    sessionCount={store.state.completedSessions}
                   />
                 </div>
               </>
@@ -338,7 +335,7 @@ function InceptionShell() {
                   setStudySection(sec);
                   try {
                     window.location.hash = sec === 'overview' ? '#study' : `#study/${sec}`;
-                  } catch {}
+                  } catch { }
                   surfaceRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onSearchChange={setSearchQuery}

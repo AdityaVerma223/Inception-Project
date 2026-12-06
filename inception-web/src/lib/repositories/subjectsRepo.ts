@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { upsertByClientId } from './clientIdUpsert';
 import type { ConfidenceLevel, StudySubject } from '@/lib/study-store';
 
 export async function fetchSubjects(userId: string): Promise<StudySubject[]> {
@@ -20,28 +21,22 @@ export async function fetchSubjects(userId: string): Promise<StudySubject[]> {
 }
 
 export async function upsertSubject(userId: string, subject: StudySubject): Promise<void> {
-  if (!supabase) return;
-  const { error } = await supabase.from('subjects').upsert(
-    {
-      user_id: userId,
-      client_id: subject.id,
-      code: subject.code,
-      name: subject.name,
-      confidence: subject.confidence,
-      exam_date: subject.examDate,
-      color: subject.color,
-    },
-    { onConflict: 'user_id,client_id' },
-  );
-  if (error) throw error;
+  await upsertByClientId('subjects', userId, subject.id, {
+    code: subject.code,
+    name: subject.name,
+    confidence: subject.confidence,
+    exam_date: subject.examDate,
+    color: subject.color,
+  });
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function deleteSubject(userId: string, clientId: string): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase
-    .from('subjects')
-    .delete()
-    .eq('user_id', userId)
-    .eq('client_id', clientId);
+  const query = supabase.from('subjects').delete().eq('user_id', userId);
+  const { error } = UUID_RE.test(clientId)
+    ? await query.or(`client_id.eq.${clientId},id.eq.${clientId}`)
+    : await query.eq('client_id', clientId);
   if (error) throw error;
 }

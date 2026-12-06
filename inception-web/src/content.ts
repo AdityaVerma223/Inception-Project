@@ -65,9 +65,9 @@ export const CONTENT = {
   nav: {
     homeLinks: [
       { label: 'Study Hub', href: '#study', route: 'study', section: 'overview' },
-      { label: 'Planner', href: '#standout' },
-      { label: 'Timetable', href: '#features', icon: 'clock', hideOnMobile: true },
-      { label: 'Focus', href: '#standout', icon: 'sparkles', hideOnMobile: true },
+      { label: 'Planner', href: '#study/tasks', route: 'study', section: 'tasks' },
+      { label: 'Timetable', href: '#study/timetable', route: 'study', section: 'timetable', icon: 'clock', hideOnMobile: true },
+      { label: 'Focus', href: '#study/focus-timer', route: 'study', section: 'focus-timer', icon: 'sparkles', hideOnMobile: true },
     ] as NavItem[],
     subpageLinks: [
       { label: 'Study Hub', href: '#study', route: 'study' },
@@ -81,6 +81,7 @@ export const CONTENT = {
   hero: {
     placeholders: {
       alpineLandscape: '/placeholders/study-alpine.png',
+      soundscapesAmbient: '/placeholders/soundscapes-ambient.jpg',
       depthCards: [
         '/placeholders/card-notes.png',
         '/placeholders/card-focus.png',
@@ -244,19 +245,19 @@ export const CONTENT = {
         ],
       },
       {
-        label: 'DEEP FOCUS',
-        items: [
-          { label: 'Focus Timer & Orb', slug: 'focus-timer' as StudySectionSlug },
-          { label: 'Focus Soundscapes', slug: 'soundscapes' as StudySectionSlug },
-        ],
-      },
-      {
         label: 'STUDY TOOLS',
         items: [{ label: 'Active Recall & Notes', slug: 'flashcards' as StudySectionSlug }],
       },
       {
         label: 'INSIGHTS',
         items: [{ label: 'Study Progress', slug: 'progress' as StudySectionSlug }],
+      },
+      {
+        label: 'DEEP FOCUS',
+        items: [
+          { label: 'Focus Timer & Orb', slug: 'focus-timer' as StudySectionSlug },
+          { label: 'Focus Soundscapes', slug: 'soundscapes' as StudySectionSlug },
+        ],
       },
     ],
     filterCategories: ['All', 'Subjects', 'Planning', 'Focus', 'Tools', 'Insights'] as const,
@@ -269,31 +270,12 @@ export const CONTENT = {
     ],
     items: [
       {
-        id: 'focus-timer',
-        title: 'Focus Timer & Orb',
-        group: 'Focus',
-        category: 'Focus',
-        badge: 'Interactive',
-        latest: true,
-        previewType: 'focus-orb',
-        description: 'Pomodoro & Deep Work timer paired with sound-reactive Liquid Glass Orb.',
-      },
-      {
-        id: 'soundscapes',
-        title: 'Focus Soundscapes',
-        group: 'Focus',
-        category: 'Focus',
-        badge: '6 Live Tracks',
-        latest: true,
-        previewType: 'soundscapes',
-        description: 'Built-in ambient music & 40 Hz binaural audio synced directly with the orb.',
-      },
-      {
         id: 'subjects',
         title: 'Subject Manager',
         group: 'Subjects',
         category: 'Subjects',
         badge: 'Syllabus',
+        latest: true,
         previewType: 'subjects',
         image: '/placeholders/study-alpine.png',
         description: 'Organize courses, confidence levels, and exam dates across your term.',
@@ -304,6 +286,7 @@ export const CONTENT = {
         group: 'Planning',
         category: 'Planning',
         badge: 'Priority Engine',
+        latest: true,
         previewType: 'tasks',
         description: 'Rank assignments automatically by urgency and confidence, or launch focus in one tap.',
       },
@@ -313,6 +296,7 @@ export const CONTENT = {
         group: 'Planning',
         category: 'Planning',
         badge: 'Schedule',
+        latest: true,
         previewType: 'timetable',
         description: 'Filter daily blocks Mon–Sun and launch any scheduled study session.',
       },
@@ -322,6 +306,7 @@ export const CONTENT = {
         group: 'Tools',
         category: 'Tools',
         badge: 'Memory',
+        latest: true,
         previewType: 'flashcards',
         description: 'Flip-card spaced recall deck & fluid scratchpad saved per subject.',
       },
@@ -331,8 +316,27 @@ export const CONTENT = {
         group: 'Insights',
         category: 'Insights',
         badge: 'Analytics',
+        latest: true,
         previewType: 'progress',
         description: 'Track completed hours, focus streak, and course readiness breakdown.',
+      },
+      {
+        id: 'focus-timer',
+        title: 'Focus Timer & Orb',
+        group: 'Focus',
+        category: 'Focus',
+        badge: 'Interactive',
+        previewType: 'focus-orb',
+        description: 'Pomodoro & Deep Work timer paired with sound-reactive Liquid Glass Orb.',
+      },
+      {
+        id: 'soundscapes',
+        title: 'Focus Soundscapes',
+        group: 'Focus',
+        category: 'Focus',
+        badge: '6 Live Tracks',
+        previewType: 'soundscapes',
+        description: 'Built-in ambient music & 40 Hz binaural audio synced directly with the orb.',
       },
     ] as StudyCatalogItem[],
   },

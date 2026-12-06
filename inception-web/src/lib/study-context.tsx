@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { CONTENT } from '@/content';
 import { focusAudio, type FocusTrackId } from '@/lib/focus-audio';
-import { useStudyStore } from '@/lib/study-store';
+import { useStudyStore, type DeletedSubjectSnapshot } from '@/lib/study-store';
 import { useAuth } from '@/lib/auth-context';
 import type { FluidAgentOrbState } from '@/components/liquid-glass-orb';
 
@@ -37,9 +37,13 @@ interface StudyRuntimeContextValue {
   toggleAudio: () => void;
   setVolume: (vol: number) => void;
   setAutoPlayWithTimer: (val: boolean) => void;
-  // Soft toast feedback
+  // Soft toast feedback & undo deleted subject
   toastMessage: string | null;
   notify: (msg: string) => void;
+  deletedSubjectUndo: DeletedSubjectSnapshot | null;
+  requestSubjectUndo: (snapshot: DeletedSubjectSnapshot) => void;
+  undoSubjectDelete: () => void;
+  dismissSubjectUndo: () => void;
 }
 
 const StudyRuntimeContext = createContext<StudyRuntimeContextValue | null>(null);
@@ -47,6 +51,7 @@ const StudyRuntimeContext = createContext<StudyRuntimeContextValue | null>(null)
 export function StudyRuntimeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [deletedSubjectUndo, setDeletedSubjectUndo] = useState<DeletedSubjectSnapshot | null>(null);
 
   const notify = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -79,6 +84,27 @@ export function StudyRuntimeProvider({ children }: { children: ReactNode }) {
     const t = window.setTimeout(() => setToastMessage(null), 2600);
     return () => window.clearTimeout(t);
   }, [toastMessage]);
+
+  useEffect(() => {
+    if (!deletedSubjectUndo) return;
+    const t = window.setTimeout(() => setDeletedSubjectUndo(null), 8500);
+    return () => window.clearTimeout(t);
+  }, [deletedSubjectUndo]);
+
+  const requestSubjectUndo = useCallback((snapshot: DeletedSubjectSnapshot) => {
+    setDeletedSubjectUndo(snapshot);
+  }, []);
+
+  const undoSubjectDelete = useCallback(() => {
+    if (!deletedSubjectUndo) return;
+    store.restoreSubject(deletedSubjectUndo);
+    notify(`Restored "${deletedSubjectUndo.subject.name}"`);
+    setDeletedSubjectUndo(null);
+  }, [deletedSubjectUndo, store, notify]);
+
+  const dismissSubjectUndo = useCallback(() => {
+    setDeletedSubjectUndo(null);
+  }, []);
 
   useEffect(() => {
     if (!focusRunning) return;
@@ -167,13 +193,17 @@ export function StudyRuntimeProvider({ children }: { children: ReactNode }) {
   }, [focusMinutes, audioPlaying]);
 
   const completeNow = useCallback(() => {
+    const totalSecs = focusMinutes * 60;
+    const elapsedSecs = totalSecs - focusSecondsLeft;
+    const loggedMinutes =
+      elapsedSecs > 0 ? Math.max(1, Math.round(elapsedSecs / 60)) : focusMinutes;
     setFocusRunning(false);
-    store.logFocusSession(focusMinutes);
+    store.logFocusSession(loggedMinutes);
     focusAudio.playChime();
     setOrbState('success');
-    setFocusSecondsLeft(focusMinutes * 60);
-    notify(`Completed ${focusMinutes}m session`);
-  }, [focusMinutes, store, notify]);
+    setFocusSecondsLeft(totalSecs);
+    notify(`Completed ${loggedMinutes}m session`);
+  }, [focusMinutes, focusSecondsLeft, store, notify]);
 
   const startTaskFocus = useCallback((taskId: string, minutes?: number) => {
     setActiveFocusTaskId(taskId);
@@ -217,6 +247,10 @@ export function StudyRuntimeProvider({ children }: { children: ReactNode }) {
         setAutoPlayWithTimer,
         toastMessage,
         notify,
+        deletedSubjectUndo,
+        requestSubjectUndo,
+        undoSubjectDelete,
+        dismissSubjectUndo,
       }}
     >
       {children}

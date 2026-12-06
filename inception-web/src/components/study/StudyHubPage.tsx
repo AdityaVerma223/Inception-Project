@@ -2,8 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import {
   ArrowLeft,
   ArrowUpRight,
+  Calendar,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Flame,
   Headphones,
@@ -15,15 +18,20 @@ import {
   Search,
   Trash2,
   Volume2,
+  X,
 } from 'lucide-react';
 import { CONTENT, type StudySectionSlug } from '@/content';
 import {
   computePriorityScore,
+  formatFocusDuration,
   type ConfidenceLevel,
   type ImportanceLevel,
+  type StudySubject,
   type TimetableSlot,
 } from '@/lib/study-store';
 import { useStudyRuntime } from '@/lib/study-context';
+import { useAuth } from '@/lib/auth-context';
+import { supabase } from '@/lib/supabase';
 import { focusAudio, type FocusTrackId } from '@/lib/focus-audio';
 import { LiquidGlassOrb } from '@/components/liquid-glass-orb';
 import {
@@ -34,7 +42,6 @@ import {
   SoapBubbleSurface,
 } from '@/components/soap-bubble';
 import { FanGallery } from '@/components/fan-gallery';
-import { ShowcasePointer, type CursorConfig } from '@/components/showcase-pointer';
 import { FluidTyping } from '@/components/fluid-typing';
 import { LiquidGlassBookPreview } from './LiquidGlassBookPreview';
 import { SlidingPillTabs } from './SlidingPillTabs';
@@ -113,21 +120,6 @@ interface StudyHubPageProps {
   onSearchChange: (q: string) => void;
 }
 
-const DEMO_CURSORS: CursorConfig[] = [
-  {
-    id: 'planner',
-    name: 'Inception Engine',
-    color: '#171717',
-    start: { x: '22%', y: '72%' },
-    script: [
-      { action: 'move', to: { x: '35%', y: '34%' }, duration: 0.7 },
-      { action: 'wait', duration: 0.6 },
-      { action: 'move', to: { x: '68%', y: '56%' }, duration: 0.8 },
-      { action: 'wait', duration: 0.8 },
-    ],
-  },
-];
-
 export function StudyHubPage({
   activeSection,
   searchQuery,
@@ -157,6 +149,7 @@ export function StudyHubPage({
     setVolume,
     setAutoPlayWithTimer,
     notify,
+    requestSubjectUndo,
   } = useStudyRuntime();
 
   const {
@@ -176,13 +169,67 @@ export function StudyHubPage({
     setQuickNotes,
   } = store;
 
+  const { user } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [showInlineSearch, setShowInlineSearch] = useState(false);
 
   // Interactive Filters inside Workspace modules
   const [taskFilter, setTaskFilter] = useState<'all' | 'active' | 'done' | 'high'>('all');
   const [timetableDayFilter, setTimetableDayFilter] = useState<'All' | TimetableSlot['day']>('All');
+  const [timetableCalendarOpen, setTimetableCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedCalendarIso, setSelectedCalendarIso] = useState(() => new Date().toISOString().slice(0, 10));
   const [flippedCards, setFlippedCards] = useState<Record<string, boolean>>({});
+  const [pendingDeleteSubject, setPendingDeleteSubject] = useState<StudySubject | null>(null);
+  const subjectGuideKey = `inception-subject-guide-seen:${user?.id ?? 'guest'}`;
+  const [showSubjectGuide, setShowSubjectGuide] = useState(false);
+  const [subjectGuideStep, setSubjectGuideStep] = useState<1 | 2 | 3>(1);
+  const subjectGuideShownRef = useRef(false);
+  const checkedGuideKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (checkedGuideKeyRef.current === subjectGuideKey) return;
+    checkedGuideKeyRef.current = subjectGuideKey;
+    const metadataSeen = Boolean(
+      (user?.user_metadata as { subject_guide_seen?: boolean } | undefined)?.subject_guide_seen,
+    );
+    let localSeen = false;
+    try {
+      localSeen = localStorage.getItem(subjectGuideKey) === '1';
+    } catch {}
+    if (!metadataSeen && !localSeen) {
+      setShowSubjectGuide(true);
+      setSubjectGuideStep(1);
+    } else {
+      setShowSubjectGuide(false);
+    }
+  }, [subjectGuideKey, user]);
+
+  const markSubjectGuideSeen = () => {
+    try {
+      localStorage.setItem(subjectGuideKey, '1');
+    } catch {}
+    if (user && supabase) {
+      void supabase.auth.updateUser({ data: { subject_guide_seen: true } }).catch(() => undefined);
+    }
+  };
+
+  const dismissSubjectGuide = () => {
+    setShowSubjectGuide(false);
+    markSubjectGuideSeen();
+  };
+
+  useEffect(() => {
+    if (!pendingDeleteSubject) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingDeleteSubject(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingDeleteSubject]);
 
   // Timetable open/close & origin tracking
   const mainColRef = useRef<HTMLElement | null>(null);
@@ -192,6 +239,18 @@ export function StudyHubPage({
   const taskTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const timetableTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [renderedSection, setRenderedSection] = useState<StudySectionSlug>(activeSection);
+
+  useEffect(() => {
+    if (renderedSection === 'subjects' && showSubjectGuide) {
+      subjectGuideShownRef.current = true;
+      markSubjectGuideSeen();
+      return;
+    }
+    if (renderedSection !== 'subjects' && subjectGuideShownRef.current) {
+      subjectGuideShownRef.current = false;
+      setShowSubjectGuide(false);
+    }
+  }, [renderedSection, showSubjectGuide]);
   const [timetablePhase, setTimetablePhase] = useState<'opening' | 'open' | 'closing'>(() =>
     activeSection === 'timetable' ? 'opening' : 'open',
   );
@@ -434,57 +493,65 @@ export function StudyHubPage({
         );
       case 'soundscapes':
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 42 }}>
-              {[18, 34, 24, 40, 28, 36, 20].map((h, i) => (
-                <span
-                  key={i}
-                  style={{
-                    width: 5,
-                    height: h,
-                    borderRadius: 999,
-                    background: audioPlaying ? 'var(--theme-ink)' : 'var(--theme-ink-faint)',
-                    transition: 'height 0.3s ease',
-                  }}
-                />
-              ))}
+          <div className="study-soundscapes-preview">
+            <img
+              src={CONTENT.hero.placeholders.soundscapesAmbient}
+              alt=""
+              aria-hidden="true"
+              className="study-soundscapes-bg"
+              draggable={false}
+            />
+            <div className="study-soundscapes-scrim" aria-hidden="true" />
+            <div className="study-soundscapes-foreground">
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 42 }}>
+                {[18, 34, 24, 40, 28, 36, 20].map((h, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      width: 5,
+                      height: h,
+                      borderRadius: 999,
+                      background: 'var(--theme-ink)',
+                      opacity: audioPlaying ? 0.95 : 0.62,
+                      transition: 'height 0.3s ease, opacity 0.3s ease',
+                    }}
+                  />
+                ))}
+              </div>
+              <span className="study-soundscapes-pill">
+                {audioPlaying ? 'Audio active' : `${CONTENT.focusModes.tracks.length} Ambient Tracks`}
+              </span>
             </div>
-            <span style={{ fontSize: 12, color: 'var(--theme-ink-muted)' }}>
-              {audioPlaying ? 'Audio active' : `${CONTENT.focusModes.tracks.length} Ambient Tracks`}
-            </span>
           </div>
         );
       case 'subjects':
         return (
-          <LiquidGlassBookPreview
-            src={CONTENT.hero.placeholders.alpineLandscape}
-            alt="Subjects liquid glass book preview"
-          />
+          <LiquidGlassBookPreview alt="Subjects liquid glass book preview" />
         );
       case 'tasks':
         return (
-          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'grid', placeItems: 'center', padding: 18 }}>
-            <ShowcasePointer cursors={DEMO_CURSORS} style={{ width: '100%', height: '100%' }}>
-              <div style={{ width: '85%', display: 'grid', gap: 6, margin: '28px auto 0' }}>
-                {rankedTasks.slice(0, 2).map((row) => (
-                  <div
-                    key={row.task.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: 10,
-                      border: '1px solid var(--theme-border)',
-                      background: 'var(--theme-background)',
-                      fontSize: 11,
-                    }}
-                  >
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.task.title}</span>
-                    <strong>{row.score}</strong>
-                  </div>
-                ))}
+          <div className="study-tasks-preview">
+            <div className="study-tasks-preview-head">
+              <span>Priority Queue</span>
+              <span>Top Ranked</span>
+            </div>
+            {rankedTasks.slice(0, 3).map((row) => (
+              <div key={row.task.id} className="study-tasks-preview-row">
+                <div className="study-tasks-preview-top">
+                  <span className="study-tasks-preview-title">
+                    <span
+                      className={`study-tasks-preview-dot ${row.task.importance === 'high' ? 'is-high' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{row.task.title}</span>
+                  </span>
+                  <span className="study-tasks-preview-score">{row.score}</span>
+                </div>
+                <div className="study-tasks-preview-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.min(100, Math.max(18, row.score))}%` }} />
+                </div>
               </div>
-            </ShowcasePointer>
+            ))}
           </div>
         );
       case 'timetable':
@@ -510,7 +577,7 @@ export function StudyHubPage({
         return (
           <div style={{ width: '100%', height: '100%' }}>
             <FluidTyping
-              text={[`${state.completedSessions} sessions`, `${(state.focusMinutesLogged / 60).toFixed(1)} hrs focused`]}
+              text={[`${state.completedSessions} sessions`, `${formatFocusDuration(state.focusMinutesLogged)} focused`]}
               height="100%"
               borderRadius={0}
               theme="auto"
@@ -522,6 +589,34 @@ export function StudyHubPage({
 
   const activeTrackMeta = CONTENT.focusModes.tracks.find((t) => t.id === track);
   const activeTaskObj = state.tasks.find((t) => t.id === activeFocusTaskId);
+
+  const calendarCells = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstDayOfMonth = new Date(year, month, 1);
+    const startOffset = (firstDayOfMonth.getDay() + 6) % 7; // Mon=0..Sun=6
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+    const dayNames: TimetableSlot['day'][] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    return Array.from({ length: totalCells }, (_, idx) => {
+      const cellDate = new Date(year, month, 1 - startOffset + idx);
+      const y = cellDate.getFullYear();
+      const m = String(cellDate.getMonth() + 1).padStart(2, '0');
+      const d = String(cellDate.getDate()).padStart(2, '0');
+      const iso = `${y}-${m}-${d}`;
+      const weekday = dayNames[cellDate.getDay()];
+      return {
+        iso,
+        dayNum: cellDate.getDate(),
+        inMonth: cellDate.getMonth() === month,
+        weekday,
+        slots: state.timetable.filter((s) => s.day === weekday),
+        exams: state.subjects.filter((s) => s.examDate === iso),
+        tasksDue: state.tasks.filter((t) => !t.completed && t.dueDate === iso),
+      };
+    });
+  }, [calendarMonth, state.timetable, state.subjects, state.tasks]);
 
   return (
     <div className="components-layout-grid">
@@ -889,6 +984,7 @@ export function StudyHubPage({
                   aria-hidden="true"
                 />
                 <SoapBubbleMaterial
+                  key={isDarkTheme ? 'subjects-dark' : 'subjects-light'}
                   backdrop={isDarkTheme ? darkBackdropRef : lightBackdropRef}
                   {...(isDarkTheme ? DARK_TASKS_BUBBLE : LIGHT_TASKS_BUBBLE)}
                 >
@@ -901,47 +997,135 @@ export function StudyHubPage({
                     onSubmit={(e) => {
                       e.preventDefault();
                       addSubject(subCode, subName, subConf, subExam, subColor);
-                      if (subName.trim()) notify(`Added course ${subCode}`);
+                      if (subName.trim()) {
+                        notify(`Added course ${subCode}`);
+                        if (showSubjectGuide) dismissSubjectGuide();
+                      }
                       setSubName('');
                     }}
-                    className="study-form-bar"
+                    className={`study-form-bar ${showSubjectGuide ? 'has-subject-guide' : ''}`}
                   >
-                    <input
-                      value={subCode}
-                      onChange={(e) => setSubCode(e.target.value)}
-                      placeholder="Code (e.g. CS 301)"
-                      aria-label="Course code"
-                      className="study-input study-input-code"
-                    />
-                    <input
-                      value={subName}
-                      onChange={(e) => setSubName(e.target.value)}
-                      placeholder="Subject name..."
-                      aria-label="Subject name"
-                      className="study-input study-input-grow"
-                    />
-                    <SoapBubbleMenu
-                      triggerLabel="Select confidence"
-                      className="tasks-bubble-menu"
-                      label={
-                        <span className="tasks-menu-label">
-                          <span>
-                            {subConf === 'low'
-                              ? 'Low confidence'
-                              : subConf === 'high'
-                                ? 'High confidence'
-                                : 'Medium confidence'}
-                          </span>
-                          <ChevronDown size={13} aria-hidden="true" />
-                        </span>
-                      }
-                      style={{ fontSize: 12.5 }}
-                      items={[
-                        { label: 'Low confidence', onSelect: () => setSubConf('low') },
-                        { label: 'Medium confidence', onSelect: () => setSubConf('medium') },
-                        { label: 'High confidence', onSelect: () => setSubConf('high') },
-                      ]}
-                    />
+                    {(
+                      [
+                        {
+                          step: 1 as const,
+                          anchorClass: 'study-guide-anchor study-guide-anchor--code',
+                          hint: 'Name your subject code',
+                          subHint: 'e.g. CS 301',
+                          control: (
+                            <input
+                              value={subCode}
+                              onChange={(e) => setSubCode(e.target.value)}
+                              onFocus={() => showSubjectGuide && setSubjectGuideStep(1)}
+                              placeholder="Code (e.g. CS 301)"
+                              aria-label="Course code"
+                              className={`study-input study-input-code ${showSubjectGuide && subjectGuideStep === 1 ? 'is-guide-target' : ''}`}
+                            />
+                          ),
+                        },
+                        {
+                          step: 2 as const,
+                          anchorClass: 'study-guide-anchor study-guide-anchor--grow',
+                          hint: 'Add your subject name',
+                          subHint: 'e.g. Operating Systems',
+                          control: (
+                            <input
+                              value={subName}
+                              onChange={(e) => setSubName(e.target.value)}
+                              onFocus={() => showSubjectGuide && setSubjectGuideStep(2)}
+                              placeholder="Subject name..."
+                              aria-label="Subject name"
+                              className={`study-input study-input-grow ${showSubjectGuide && subjectGuideStep === 2 ? 'is-guide-target' : ''}`}
+                            />
+                          ),
+                        },
+                        {
+                          step: 3 as const,
+                          anchorClass: `study-guide-anchor ${showSubjectGuide && subjectGuideStep === 3 ? 'is-guide-target-wrap' : ''}`,
+                          hint: 'Set confidence level',
+                          subHint: 'Then click + Add subject',
+                          control: (
+                            <SoapBubbleMenu
+                              triggerLabel="Select confidence"
+                              className="tasks-bubble-menu"
+                              label={
+                                <span className="tasks-menu-label">
+                                  <span>
+                                    {subConf === 'low'
+                                      ? 'Low confidence'
+                                      : subConf === 'high'
+                                        ? 'High confidence'
+                                        : 'Medium confidence'}
+                                  </span>
+                                  <ChevronDown size={13} aria-hidden="true" />
+                                </span>
+                              }
+                              style={{ fontSize: 12.5 }}
+                              items={[
+                                {
+                                  label: 'Low confidence',
+                                  onSelect: () => {
+                                    setSubConf('low');
+                                    if (showSubjectGuide) dismissSubjectGuide();
+                                  },
+                                },
+                                {
+                                  label: 'Medium confidence',
+                                  onSelect: () => {
+                                    setSubConf('medium');
+                                    if (showSubjectGuide) dismissSubjectGuide();
+                                  },
+                                },
+                                {
+                                  label: 'High confidence',
+                                  onSelect: () => {
+                                    setSubConf('high');
+                                    if (showSubjectGuide) dismissSubjectGuide();
+                                  },
+                                },
+                              ]}
+                            />
+                          ),
+                        },
+                      ]
+                    ).map((guide) => {
+                      const active = showSubjectGuide && subjectGuideStep === guide.step;
+                      return (
+                        <div key={guide.step} className={guide.anchorClass}>
+                          {guide.control}
+                          {active && (
+                            <div className="study-guide-tip" role="status" aria-live="polite">
+                              <div className="study-guide-tip-head">
+                                <span className="study-guide-step">{guide.step}/3</span>
+                                <strong>{guide.hint}</strong>
+                              </div>
+                              <div className="study-guide-tip-foot">
+                                <span>{guide.subHint}</span>
+                                <div className="study-guide-tip-actions">
+                                  {guide.step < 3 ? (
+                                    <button
+                                      type="button"
+                                      className="study-guide-action"
+                                      onClick={() => setSubjectGuideStep((guide.step + 1) as 2 | 3)}
+                                    >
+                                      Next →
+                                    </button>
+                                  ) : null}
+                                  <button
+                                    type="button"
+                                    className="study-guide-action is-dismiss"
+                                    onClick={dismissSubjectGuide}
+                                  >
+                                    {guide.step < 3 ? 'Skip' : 'Got it'}
+                                  </button>
+                                </div>
+                              </div>
+                              <span className="study-guide-arrow" aria-hidden="true" />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                     <input
                       type="date"
                       value={subExam}
@@ -991,7 +1175,7 @@ export function StudyHubPage({
                               {sub.code}
                             </span>
                             <SoapBubbleIconButton
-                              onClick={() => removeSubject(sub.id)}
+                              onClick={() => setPendingDeleteSubject(sub)}
                               aria-label={`Remove ${sub.name}`}
                               className="tasks-bubble-icon-btn"
                               style={{ fontSize: 11, color: 'var(--theme-ink-muted)' }}
@@ -1019,6 +1203,48 @@ export function StudyHubPage({
                       );
                     })}
                   </div>
+
+                  {pendingDeleteSubject && (
+                    <div
+                      className="study-confirm-overlay"
+                      role="alertdialog"
+                      aria-modal="true"
+                      aria-labelledby="study-delete-confirm-msg"
+                      onClick={() => setPendingDeleteSubject(null)}
+                    >
+                      <div
+                        className="study-confirm-card"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <p id="study-delete-confirm-msg" className="study-confirm-message">
+                          Are you sure? All your <strong>{pendingDeleteSubject.name}</strong> subject progress will be deleted.
+                        </p>
+                        <div className="study-confirm-actions">
+                          <SoapBubbleButton
+                            className="study-confirm-btn"
+                            style={{ fontSize: 13 }}
+                            onClick={() => setPendingDeleteSubject(null)}
+                          >
+                            Cancel
+                          </SoapBubbleButton>
+                          <SoapBubbleButton
+                            className="study-confirm-btn"
+                            tint={isDarkTheme ? 'rgb(242, 242, 242)' : 'rgb(23, 23, 23)'}
+                            opacity={0.92}
+                            style={{ fontSize: 13, color: 'var(--theme-button-ink)' }}
+                            onClick={() => {
+                              const target = pendingDeleteSubject;
+                              setPendingDeleteSubject(null);
+                              const snapshot = removeSubject(target.id);
+                              if (snapshot) requestSubjectUndo(snapshot);
+                            }}
+                          >
+                            Continue
+                          </SoapBubbleButton>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </SoapBubbleMaterial>
               </div>
             )}
@@ -1044,6 +1270,7 @@ export function StudyHubPage({
                   aria-hidden="true"
                 />
                 <SoapBubbleMaterial
+                  key={isDarkTheme ? 'tasks-dark' : 'tasks-light'}
                   backdrop={isDarkTheme ? darkBackdropRef : lightBackdropRef}
                   {...(isDarkTheme ? DARK_TASKS_BUBBLE : LIGHT_TASKS_BUBBLE)}
                 >
@@ -1357,6 +1584,7 @@ export function StudyHubPage({
                   aria-hidden="true"
                 />
                 <SoapBubbleMaterial
+                  key={isDarkTheme ? 'timetable-dark' : 'timetable-light'}
                   backdrop={isDarkTheme ? darkBackdropRef : lightBackdropRef}
                   {...(isDarkTheme ? DARK_TASKS_BUBBLE : LIGHT_TASKS_BUBBLE)}
                 >
@@ -1410,7 +1638,160 @@ export function StudyHubPage({
                         },
                       )}
                     </div>
+
+                    <SoapBubbleButton
+                      aria-expanded={timetableCalendarOpen}
+                      aria-controls="timetable-calendar-panel"
+                      className="tasks-bubble-filter-tab timetable-calendar-trigger"
+                      tint={timetableCalendarOpen ? (isDarkTheme ? 'rgb(255, 255, 255)' : 'rgb(23, 23, 23)') : 'auto'}
+                      opacity={timetableCalendarOpen ? (isDarkTheme ? 0.22 : 0.12) : -1}
+                      style={{ fontSize: 12.5 }}
+                      onClick={() => setTimetableCalendarOpen((open) => !open)}
+                    >
+                      <Calendar size={14} aria-hidden="true" />
+                      <span>Calendar</span>
+                    </SoapBubbleButton>
                   </div>
+
+                  {timetableCalendarOpen && (
+                    <div id="timetable-calendar-panel" className="timetable-calendar-wrap">
+                      <SoapBubbleSurface radius={20} interactive={0.25} className="timetable-calendar-bubble">
+                        <div className="timetable-calendar-inner">
+                          <div className="timetable-calendar-header">
+                            <div className="timetable-calendar-title-group">
+                              <strong className="timetable-calendar-month">
+                                {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                              </strong>
+                              <span className="timetable-calendar-sub">
+                                Tap a date to select its study day and view planned blocks
+                              </span>
+                            </div>
+                            <div className="timetable-calendar-nav">
+                              <SoapBubbleButton
+                                className="timetable-calendar-today-btn"
+                                style={{ fontSize: 11.5 }}
+                                onClick={() => {
+                                  const now = new Date();
+                                  setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                                  const y = now.getFullYear();
+                                  const m = String(now.getMonth() + 1).padStart(2, '0');
+                                  const d = String(now.getDate()).padStart(2, '0');
+                                  const iso = `${y}-${m}-${d}`;
+                                  setSelectedCalendarIso(iso);
+                                  const dayNames: TimetableSlot['day'][] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                  setSlotDay(dayNames[now.getDay()]);
+                                }}
+                              >
+                                Today
+                              </SoapBubbleButton>
+                              <SoapBubbleIconButton
+                                aria-label="Previous month"
+                                className="tasks-bubble-icon-btn"
+                                style={{ fontSize: 11 }}
+                                onClick={() =>
+                                  setCalendarMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+                                }
+                              >
+                                <ChevronLeft size={14} />
+                              </SoapBubbleIconButton>
+                              <SoapBubbleIconButton
+                                aria-label="Next month"
+                                className="tasks-bubble-icon-btn"
+                                style={{ fontSize: 11 }}
+                                onClick={() =>
+                                  setCalendarMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
+                                }
+                              >
+                                <ChevronRight size={14} />
+                              </SoapBubbleIconButton>
+                              <SoapBubbleIconButton
+                                aria-label="Close calendar"
+                                className="tasks-bubble-icon-btn"
+                                style={{ fontSize: 11 }}
+                                onClick={() => setTimetableCalendarOpen(false)}
+                              >
+                                <X size={14} />
+                              </SoapBubbleIconButton>
+                            </div>
+                          </div>
+
+                          <div className="timetable-calendar-weekdays" aria-hidden="true">
+                            {(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const).map((wd) => (
+                              <span key={wd}>{wd}</span>
+                            ))}
+                          </div>
+
+                          <div className="timetable-calendar-grid">
+                            {calendarCells.map((cell) => {
+                              const isSelected = cell.iso === selectedCalendarIso;
+                              const todayIso = new Date().toISOString().slice(0, 10);
+                              const isToday = cell.iso === todayIso;
+                              return (
+                                <button
+                                  key={cell.iso}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedCalendarIso(cell.iso);
+                                    setSlotDay(cell.weekday);
+                                    setTimetableDayFilter(cell.weekday);
+                                  }}
+                                  className={`timetable-calendar-cell ${cell.inMonth ? '' : 'is-outside'} ${isSelected ? 'is-selected' : ''} ${isToday ? 'is-today' : ''}`.trim()}
+                                >
+                                  <span className="timetable-calendar-daynum">{cell.dayNum}</span>
+                                  <span className="timetable-calendar-markers">
+                                    {cell.slots.slice(0, 3).map((slot) => {
+                                      const sub = state.subjects.find((s) => s.id === slot.subjectId);
+                                      return (
+                                        <span
+                                          key={slot.id}
+                                          className="timetable-calendar-dot"
+                                          style={{ background: sub?.color || 'var(--theme-ink)' }}
+                                          title={`${slot.time} · ${slot.title}`}
+                                        />
+                                      );
+                                    })}
+                                    {cell.exams.length > 0 && (
+                                      <span
+                                        className="timetable-calendar-exam-dot"
+                                        title={cell.exams.map((ex) => `Exam: ${ex.code}`).join(', ')}
+                                      />
+                                    )}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {(() => {
+                            const selectedCell = calendarCells.find((c) => c.iso === selectedCalendarIso);
+                            if (!selectedCell) return null;
+                            return (
+                              <div className="timetable-calendar-footer">
+                                <span>
+                                  <strong>{selectedCell.weekday} · {selectedCell.iso}</strong>
+                                  {' — '}
+                                  {selectedCell.slots.length} block{selectedCell.slots.length === 1 ? '' : 's'}
+                                  {selectedCell.exams.length > 0
+                                    ? ` · Exam: ${selectedCell.exams.map((e) => e.code).join(', ')}`
+                                    : ''}
+                                  {selectedCell.tasksDue.length > 0
+                                    ? ` · ${selectedCell.tasksDue.length} task${selectedCell.tasksDue.length === 1 ? '' : 's'} due`
+                                    : ''}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="timetable-calendar-showall"
+                                  onClick={() => setTimetableDayFilter('All')}
+                                >
+                                  Show all days
+                                </button>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      </SoapBubbleSurface>
+                    </div>
+                  )}
 
                   <form
                     onSubmit={(e) => {
@@ -1485,10 +1866,13 @@ export function StudyHubPage({
                     </SoapBubbleButton>
                   </form>
 
-                  <SoapBubbleMaterial {...(isDarkTheme ? {} : LIGHT_PROGRESS_BUBBLE)}>
+                  <SoapBubbleMaterial
+                  key={isDarkTheme ? 'progress-dark' : 'progress-light'}
+                  {...(isDarkTheme ? {} : LIGHT_PROGRESS_BUBBLE)}
+                >
                     <div
                       key={timetableDayFilter}
-                      className="components-card-grid"
+                      className="components-card-grid timetable-slots-grid"
                       style={{
                         marginTop: '1.5rem',
                         '--slot-base-delay': timetablePhase === 'opening' ? '180ms' : '0ms',
@@ -1561,6 +1945,7 @@ export function StudyHubPage({
                   aria-hidden="true"
                 />
                 <SoapBubbleMaterial
+                  key={isDarkTheme ? 'flashcards-dark' : 'flashcards-light'}
                   backdrop={isDarkTheme ? darkBackdropRef : lightBackdropRef}
                   {...(isDarkTheme ? DARK_TASKS_BUBBLE : LIGHT_TASKS_BUBBLE)}
                 >
@@ -1684,7 +2069,10 @@ export function StudyHubPage({
                   Real-time breakdown of completed focus sessions, flashcards mastered, and subject completion readiness.
                 </p>
 
-                <SoapBubbleMaterial {...(isDarkTheme ? {} : LIGHT_PROGRESS_BUBBLE)}>
+                <SoapBubbleMaterial
+                  key={isDarkTheme ? 'progress-dark' : 'progress-light'}
+                  {...(isDarkTheme ? {} : LIGHT_PROGRESS_BUBBLE)}
+                >
                   <div className="components-card-grid" style={{ marginTop: '1.75rem' }}>
                     <SoapBubbleSurface interactive={0.35} radius={16} className="progress-bubble-card">
                       <span style={{ fontSize: 12, color: 'var(--theme-ink-muted)' }}>FOCUS SESSIONS COMPLETED</span>
@@ -1695,7 +2083,7 @@ export function StudyHubPage({
                     <SoapBubbleSurface interactive={0.35} radius={16} className="progress-bubble-card">
                       <span style={{ fontSize: 12, color: 'var(--theme-ink-muted)' }}>TOTAL FOCUS TIME</span>
                       <div className="progress-stat-value">
-                        {(state.focusMinutesLogged / 60).toFixed(1)}h
+                        {formatFocusDuration(state.focusMinutesLogged)}
                       </div>
                     </SoapBubbleSurface>
                     <SoapBubbleSurface interactive={0.35} radius={16} className="progress-bubble-card">

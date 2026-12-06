@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { syncWorkspaceOnLogin } from './cloud-sync';
 import { deleteSubject, upsertSubject } from './repositories/subjectsRepo';
-import { deleteTask, upsertTask } from './repositories/tasksRepo';
-import { deleteTimetableSlot, upsertTimetableSlot } from './repositories/timetableRepo';
-import { deleteFlashcard, upsertFlashcard } from './repositories/flashcardsRepo';
+import { deleteTask, deleteTasksBySubject, upsertTask } from './repositories/tasksRepo';
+import { deleteTimetableBySubject, deleteTimetableSlot, upsertTimetableSlot } from './repositories/timetableRepo';
+import { deleteFlashcard, deleteFlashcardsBySubject, upsertFlashcard } from './repositories/flashcardsRepo';
 import { recordStudySession, upsertUserMeta } from './repositories/studyMetaRepo';
 
 export type ConfidenceLevel = 'low' | 'medium' | 'high';
@@ -44,6 +44,21 @@ export interface FlashcardItem {
   mastery: 'learning' | 'mastered';
 }
 
+export interface DeletedSubjectSnapshot {
+  subject: StudySubject;
+  tasks: StudyTask[];
+  timetable: TimetableSlot[];
+  flashcards: FlashcardItem[];
+}
+
+export function formatFocusDuration(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  if (safe < 60) return `${safe}m`;
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  return mins === 0 ? `${hours}h` : `${hours}h ${mins}m`;
+}
+
 export interface StudyState {
   subjects: StudySubject[];
   tasks: StudyTask[];
@@ -54,7 +69,8 @@ export interface StudyState {
   completedSessions: number;
 }
 
-const STORAGE_KEY = 'inception-study-planner-v1';
+const STORAGE_KEY = 'inception-study-planner-v2';
+const LEGACY_STORAGE_KEY = 'inception-study-planner-v1';
 
 const DEFAULT_STATE: StudyState = {
   subjects: [
@@ -67,7 +83,7 @@ const DEFAULT_STATE: StudyState = {
     { id: 't1', subjectId: 'cs301', title: 'Deadlocks & Virtual Memory Lab', dueDate: '2026-11-30', importance: 'high', estimatedMinutes: 90, completed: false },
     { id: 't2', subjectId: 'math204', title: 'Eigenvalues Problem Set 6', dueDate: '2026-12-01', importance: 'high', estimatedMinutes: 60, completed: false },
     { id: 't3', subjectId: 'bio112', title: 'Metabolic Pathways Flashcards', dueDate: '2026-12-03', importance: 'medium', estimatedMinutes: 45, completed: false },
-    { id: 't4', subjectId: 'hist210', title: 'Primary Source Essay Outline', dueDate: '2026-12-04', importance: 'medium', estimatedMinutes: 50, completed: true },
+    { id: 't4', subjectId: 'hist210', title: 'Primary Source Essay Outline', dueDate: '2026-12-04', importance: 'medium', estimatedMinutes: 50, completed: false },
   ],
   timetable: [
     { id: 's1', day: 'Mon', time: '09:00', subjectId: 'cs301', title: 'Deep Systems Review' },
@@ -90,7 +106,7 @@ const DEFAULT_STATE: StudyState = {
       subjectId: 'math204',
       front: 'When is a square matrix A orthogonally diagonalizable?',
       back: 'If and only if A is symmetric (A = A^T) over the real numbers.',
-      mastery: 'mastered',
+      mastery: 'learning',
     },
     {
       id: 'fc3',
@@ -101,8 +117,8 @@ const DEFAULT_STATE: StudyState = {
     },
   ],
   quickNotes: 'Key goal this week: clear virtual memory lab before Wednesday timed drill.',
-  focusMinutesLogged: 420,
-  completedSessions: 14,
+  focusMinutesLogged: 0,
+  completedSessions: 0,
 };
 
 export function computePriorityScore(task: StudyTask, subject?: StudySubject): number {
@@ -115,6 +131,9 @@ export function computePriorityScore(task: StudyTask, subject?: StudySubject): n
 
 function loadInitialState(): StudyState {
   try {
+    try {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch {}
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw) as Partial<StudyState>;
@@ -145,13 +164,12 @@ export function useStudyStore(options: UseStudyStoreOptions = {}) {
   stateRef.current = state;
   const notesTimerRef = useRef<number | null>(null);
 
-  // Guest mode persists directly to localStorage; never delete localStorage automatically.
+  // Persist workspace locally so edits survive sign-out and offline reloads
   useEffect(() => {
-    if (userId) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
-  }, [state, userId]);
+  }, [state]);
 
   // On sign-in: load cloud data or import local data once; on sign-out: restore guest localStorage.
   useEffect(() => {
@@ -179,7 +197,8 @@ export function useStudyStore(options: UseStudyStoreOptions = {}) {
   const runCloud = useCallback(
     (task: Promise<void>) => {
       if (!userId) return;
-      task.catch(() => {
+      task.catch((err) => {
+        console.error('[Inception cloud sync]', err);
         onError?.('Sync error — change saved locally in this session.');
       });
     },
@@ -215,7 +234,18 @@ export function useStudyStore(options: UseStudyStoreOptions = {}) {
     if (userId && current) runCloud(upsertSubject(userId, { ...current, confidence: nextConf }));
   }, [userId, runCloud]);
 
-  const removeSubject = useCallback((id: string) => {
+  const removeSubject = useCallback((id: string): DeletedSubjectSnapshot | null => {
+    const current = stateRef.current;
+    const subject = current.subjects.find((s) => s.id === id);
+    if (!subject) return null;
+
+    const snapshot: DeletedSubjectSnapshot = {
+      subject,
+      tasks: current.tasks.filter((t) => t.subjectId === id),
+      timetable: current.timetable.filter((slot) => slot.subjectId === id),
+      flashcards: current.flashcards.filter((card) => card.subjectId === id),
+    };
+
     setState((prev) => ({
       ...prev,
       subjects: prev.subjects.filter((s) => s.id !== id),
@@ -223,7 +253,43 @@ export function useStudyStore(options: UseStudyStoreOptions = {}) {
       timetable: prev.timetable.filter((slot) => slot.subjectId !== id),
       flashcards: prev.flashcards.filter((card) => card.subjectId !== id),
     }));
-    if (userId) runCloud(deleteSubject(userId, id));
+    if (userId) {
+      runCloud(
+        Promise.all([
+          deleteTasksBySubject(userId, id),
+          deleteTimetableBySubject(userId, id),
+          deleteFlashcardsBySubject(userId, id),
+          deleteSubject(userId, id),
+        ]).then(() => undefined),
+      );
+    }
+    return snapshot;
+  }, [userId, runCloud]);
+
+  const restoreSubject = useCallback((snapshot: DeletedSubjectSnapshot) => {
+    setState((prev) => {
+      const hasSubject = prev.subjects.some((s) => s.id === snapshot.subject.id);
+      const taskIds = new Set(prev.tasks.map((t) => t.id));
+      const slotIds = new Set(prev.timetable.map((s) => s.id));
+      const cardIds = new Set(prev.flashcards.map((c) => c.id));
+      return {
+        ...prev,
+        subjects: hasSubject ? prev.subjects : [...prev.subjects, snapshot.subject],
+        tasks: [...snapshot.tasks.filter((t) => !taskIds.has(t.id)), ...prev.tasks],
+        timetable: [...prev.timetable, ...snapshot.timetable.filter((s) => !slotIds.has(s.id))],
+        flashcards: [...snapshot.flashcards.filter((c) => !cardIds.has(c.id)), ...prev.flashcards],
+      };
+    });
+    if (userId) {
+      runCloud(
+        Promise.all([
+          upsertSubject(userId, snapshot.subject),
+          ...snapshot.tasks.map((t) => upsertTask(userId, t)),
+          ...snapshot.timetable.map((slot) => upsertTimetableSlot(userId, slot)),
+          ...snapshot.flashcards.map((card) => upsertFlashcard(userId, card)),
+        ]).then(() => undefined),
+      );
+    }
   }, [userId, runCloud]);
 
   const addTask = useCallback((subjectId: string, title: string, dueDate: string, importance: ImportanceLevel, estimatedMinutes: number) => {
@@ -353,6 +419,7 @@ export function useStudyStore(options: UseStudyStoreOptions = {}) {
     addSubject,
     cycleSubjectConfidence,
     removeSubject,
+    restoreSubject,
     addTask,
     toggleTask,
     cycleTaskImportance,

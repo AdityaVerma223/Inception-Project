@@ -48,3 +48,23 @@ export async function recordStudySession(userId: string, minutes: number): Promi
   });
   if (error) throw error;
 }
+
+export async function fetchSessionTotals(
+  userId: string,
+): Promise<{ completedSessions: number; focusMinutesLogged: number }> {
+  if (!supabase) return { completedSessions: 0, focusMinutesLogged: 0 };
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select('minutes')
+    .eq('user_id', userId);
+  if (error) throw error;
+  const rows = data ?? [];
+  const focusMinutesLogged = rows.reduce(
+    (sum, row) => sum + (typeof row.minutes === 'number' ? Math.max(0, row.minutes) : 0),
+    0,
+  );
+  return {
+    completedSessions: rows.length,
+    focusMinutesLogged,
+  };
+}

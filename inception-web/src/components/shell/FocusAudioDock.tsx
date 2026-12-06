@@ -1,4 +1,4 @@
-import { Music2, Pause, Play, Volume2, X } from 'lucide-react';
+import { Music2, Pause, Play, RotateCcw, Volume2, X } from 'lucide-react';
 import { CONTENT, type RouteId, type StudySectionSlug } from '@/content';
 import { useStudyRuntime } from '@/lib/study-context';
 import { focusAudio } from '@/lib/focus-audio';
@@ -21,19 +21,48 @@ export function FocusAudioDock({ onNavigate }: FocusAudioDockProps) {
     toggleAudio,
     toggleTimer,
     toastMessage,
+    deletedSubjectUndo,
+    undoSubjectDelete,
+    dismissSubjectUndo,
   } = useStudyRuntime();
 
   const currentTrackMeta = CONTENT.focusModes.tracks.find((t) => t.id === track);
   const mins = Math.floor(focusSecondsLeft / 60).toString().padStart(2, '0');
   const secs = (focusSecondsLeft % 60).toString().padStart(2, '0');
 
-  if (!audioPlaying && !focusRunning && !toastMessage) return null;
+  if (!audioPlaying && !focusRunning && !toastMessage && !deletedSubjectUndo) return null;
 
   return (
     <div className="focus-dock-stack">
       {toastMessage && (
         <div className="focus-toast-pill" role="status" aria-live="polite">
           {toastMessage}
+        </div>
+      )}
+
+      {deletedSubjectUndo && (
+        <div className="focus-undo-pill" role="status" aria-live="polite">
+          <span className="focus-undo-text">
+            Deleted &ldquo;{deletedSubjectUndo.subject.name}&rdquo;
+          </span>
+          <button
+            type="button"
+            className="soap-bubble-surface soap-bubble-button focus-undo-btn"
+            onClick={undoSubjectDelete}
+          >
+            <span className="soap-bubble-button-content">
+              <RotateCcw size={12} aria-hidden="true" />
+              <span>Undo</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="focus-undo-dismiss"
+            aria-label="Dismiss undo"
+            onClick={dismissSubjectUndo}
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
         </div>
       )}
 

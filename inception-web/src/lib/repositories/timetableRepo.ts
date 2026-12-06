@@ -43,3 +43,13 @@ export async function deleteTimetableSlot(userId: string, clientId: string): Pro
     .eq('client_id', clientId);
   if (error) throw error;
 }
+
+export async function deleteTimetableBySubject(userId: string, subjectClientId: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('timetable_slots')
+    .delete()
+    .eq('user_id', userId)
+    .eq('subject_client_id', subjectClientId);
+  if (error) throw error;
+}

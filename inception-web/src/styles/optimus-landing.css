@@ -1,0 +1,432 @@
+/* ==========================================================================
+   Optimus-Matched Landing Page Tokens, Typography & Motion (Sections 1-2)
+   ========================================================================== */
+
+@theme inline {
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+}
+
+.optimus-landing,
+:root[data-theme='light'] .optimus-landing {
+  --background: oklch(0.985 0.002 90);
+  --foreground: oklch(0.12 0.01 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.12 0.01 60);
+  --primary: oklch(0.12 0.01 60);
+  --primary-foreground: oklch(0.985 0.002 90);
+  --secondary: oklch(0.96 0.005 90);
+  --secondary-foreground: oklch(0.12 0.01 60);
+  --muted: oklch(0.94 0.005 90);
+  --muted-foreground: oklch(0.45 0.02 60);
+  --accent: oklch(0.92 0.01 90);
+  --accent-foreground: oklch(0.12 0.01 60);
+  --border: oklch(0.88 0.01 90);
+  --opt-process-bg: oklch(0.12 0.01 60);
+  --opt-process-fg: oklch(0.985 0.002 90);
+  --opt-process-border: oklch(0.985 0.002 90 / 0.14);
+  --opt-process-track: oklch(0.985 0.002 90 / 0.2);
+  --opt-spotlight: rgba(0, 0, 0, 0.08);
+
+  position: relative;
+  width: auto;
+  margin: 0 calc(var(--surface-gutter-right) * -1) 0 calc(var(--surface-gutter-left) * -1);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+:root[data-theme='dark'] .optimus-landing {
+  --background: oklch(0.085 0.004 60);
+  --foreground: oklch(0.96 0.003 90);
+  --card: oklch(0.125 0.005 60);
+  --card-foreground: oklch(0.96 0.003 90);
+  --primary: oklch(0.96 0.003 90);
+  --primary-foreground: oklch(0.085 0.004 60);
+  --secondary: oklch(0.16 0.005 60);
+  --secondary-foreground: oklch(0.96 0.003 90);
+  --muted: oklch(0.2 0.005 60);
+  --muted-foreground: oklch(0.72 0.01 60);
+  --accent: oklch(0.22 0.006 60);
+  --accent-foreground: oklch(0.96 0.003 90);
+  --border: oklch(0.24 0.006 60);
+  --opt-process-bg: oklch(0.125 0.005 60);
+  --opt-process-fg: oklch(0.96 0.003 90);
+  --opt-process-border: oklch(0.96 0.003 90 / 0.14);
+  --opt-process-track: oklch(0.96 0.003 90 / 0.22);
+  --opt-spotlight: rgba(255, 255, 255, 0.07);
+}
+
+.opt-text-stroke {
+  -webkit-text-stroke: 1.5px currentColor;
+  -webkit-text-fill-color: transparent;
+}
+
+.opt-cta-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    600px circle at var(--opt-mx, 50%) var(--opt-my, 50%),
+    var(--opt-spotlight),
+    transparent 42%
+  );
+}
+
+.opt-process-band {
+  background: var(--opt-process-bg);
+  color: var(--opt-process-fg);
+}
+
+.opt-process-border {
+  border-color: var(--opt-process-border);
+}
+
+.opt-process-track {
+  background: var(--opt-process-track);
+}
+
+.opt-step-progress {
+  transform-origin: left center;
+  animation: opt-step-fill 5s linear forwards;
+}
+
+@keyframes opt-step-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.opt-code-line {
+  opacity: 0;
+  transform: translateX(-8px);
+  animation: opt-code-line-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes opt-code-line-in {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.opt-code-char {
+  opacity: 0;
+  animation: opt-code-char-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes opt-code-char-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Compositor-isolated marquees: never compete with vertical scroll repaints */
+.opt-marquee-band {
+  contain: layout style paint;
+  transform: translate3d(0, 0, 0);
+}
+
+.opt-marquee {
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  animation: opt-marquee-scroll 30s linear infinite;
+}
+
+.opt-marquee-reverse {
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(-50%, 0, 0);
+  animation: opt-marquee-scroll-reverse 25s linear infinite;
+}
+
+@keyframes opt-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes opt-marquee-scroll-reverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.opt-char-in {
+  animation: opt-char-reveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+@keyframes opt-char-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Capabilities SVG visuals: animate ONLY transform and opacity */
+.opt-bar-pulse {
+  transform-box: fill-box;
+  animation: opt-bar-motion 2s ease-in-out infinite;
+}
+
+@keyframes opt-bar-motion {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scaleX(0.22);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scaleX(1);
+  }
+}
+
+.opt-dot-pulse {
+  animation: opt-opacity-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes opt-opacity-pulse {
+  0%, 100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.opt-core-pulse {
+  animation: opt-scale-pulse 2s ease-in-out infinite;
+}
+
+@keyframes opt-scale-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.16);
+  }
+}
+
+.opt-ring-pulse {
+  animation: opt-ring-expand 2.4s ease-out infinite;
+}
+
+@keyframes opt-ring-expand {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.opt-node-fade {
+  animation: opt-node-glow 2s ease-in-out infinite;
+}
+
+@keyframes opt-node-glow {
+  0%, 100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.opt-node-scale {
+  animation: opt-node-breathe 2s ease-in-out infinite;
+}
+
+@keyframes opt-node-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.28);
+  }
+}
+
+.opt-card-back {
+  animation: opt-stack-float-back 3.4s ease-in-out infinite;
+}
+
+.opt-card-mid {
+  animation: opt-stack-float-mid 3.4s ease-in-out infinite;
+}
+
+.opt-card-front {
+  animation: opt-stack-float-front 3.4s ease-in-out infinite;
+}
+
+@keyframes opt-stack-float-back {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate(3px, -3px) rotate(-1.5deg);
+  }
+}
+
+@keyframes opt-stack-float-mid {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translate(1.5px, -2px) rotate(-0.4deg);
+  }
+}
+
+@keyframes opt-stack-float-front {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.opt-eq-bar {
+  animation: opt-eq-scale 1.6s ease-in-out infinite;
+}
+
+@keyframes opt-eq-scale {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scaleY(0.5);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scaleY(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opt-marquee,
+  .opt-marquee-reverse {
+    animation: none !important;
+    width: auto;
+    white-space: normal;
+    padding-inline: 1.5rem;
+  }
+
+  .opt-marquee > div:first-child,
+  .opt-marquee-reverse > div:first-child {
+    flex-wrap: wrap;
+    gap: 1.25rem;
+  }
+
+  .opt-marquee-dup {
+    display: none !important;
+  }
+
+  .opt-step-progress {
+    animation: none !important;
+    transform: scaleX(1) !important;
+  }
+
+  .opt-code-line,
+  .opt-code-char,
+  .opt-char-in,
+  .opt-bar-pulse,
+  .opt-dot-pulse,
+  .opt-core-pulse,
+  .opt-ring-pulse,
+  .opt-node-fade,
+  .opt-node-scale,
+  .opt-card-back,
+  .opt-card-mid,
+  .opt-card-front,
+  .opt-eq-bar {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Lower Landing Sections (Images 6, 7, 8) + Sign-In Typography Alignment
+   Matches Optimus typography: Instrument Serif (display), Instrument Sans (body),
+   JetBrains Mono (eyebrows, counters, wireframe metadata)
+   ========================================================================== */
+
+.page-reveal-surface[data-home-layout='ken'] .how-it-works-section,
+.page-reveal-surface[data-home-layout='ken'] .showcase-collections-section,
+.page-reveal-surface[data-home-layout='ken'] .home-finale,
+.page-reveal-surface[data-home-layout='ken'] .home-community,
+.page-reveal-surface[data-home-layout='ken'] .home-footer,
+.page-reveal-surface[data-home-layout='ken'] .finale-button,
+.page-reveal-surface[data-home-layout='ken'] .github-star-action {
+  font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+.page-reveal-surface[data-home-layout='ken'] .how-it-works-section h2,
+.page-reveal-surface[data-home-layout='ken'] .bento-tile h3,
+.page-reveal-surface[data-home-layout='ken'] .bento-flip-digit,
+.page-reveal-surface[data-home-layout='ken'] .bento-device-word,
+.page-reveal-surface[data-home-layout='ken'] .character-card--type,
+.page-reveal-surface[data-home-layout='ken'] .showcase-collection-title,
+.page-reveal-surface[data-home-layout='ken'] .finale-title,
+.page-reveal-surface[data-home-layout='ken'] .home-community h2,
+.page-reveal-surface[data-home-layout='ken'] .footer-brand,
+.page-reveal-surface[data-home-layout='ken'] .footer-wordmark-text,
+.signin-card-header h1 {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+}
+
+.page-reveal-surface[data-home-layout='ken'] .how-it-works-section h2,
+.page-reveal-surface[data-home-layout='ken'] .showcase-collection-title,
+.page-reveal-surface[data-home-layout='ken'] .finale-title,
+.page-reveal-surface[data-home-layout='ken'] .home-community h2 {
+  letter-spacing: -0.025em;
+}
+
+.page-reveal-surface[data-home-layout='ken'] .bento-tile h3,
+.page-reveal-surface[data-home-layout='ken'] .bento-device-word,
+.page-reveal-surface[data-home-layout='ken'] .footer-brand,
+.page-reveal-surface[data-home-layout='ken'] .footer-wordmark-text,
+.signin-card-header h1 {
+  letter-spacing: -0.02em;
+}
+
+.page-reveal-surface[data-home-layout='ken'] .feature-carousel-eyebrow,
+.page-reveal-surface[data-home-layout='ken'] .bento-flip-counter-caption,
+.page-reveal-surface[data-home-layout='ken'] .bento-code-body,
+.page-reveal-surface[data-home-layout='ken'] .showcase-floating-index,
+.page-reveal-surface[data-home-layout='ken'] .showcase-floating-label,
+.page-reveal-surface[data-home-layout='ken'] .footer-bottom {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
