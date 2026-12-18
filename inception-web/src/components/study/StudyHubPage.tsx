@@ -169,7 +169,7 @@ export function StudyHubPage({
     setQuickNotes,
   } = store;
 
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [showInlineSearch, setShowInlineSearch] = useState(false);
 
@@ -212,7 +212,7 @@ export function StudyHubPage({
     try {
       localStorage.setItem(subjectGuideKey, '1');
     } catch {}
-    if (user && supabase) {
+    if (user && !isDemo && supabase) {
       void supabase.auth.updateUser({ data: { subject_guide_seen: true } }).catch(() => undefined);
     }
   };

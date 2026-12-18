@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { CONTENT, type RouteId, type StudySectionSlug } from '@/content';
+import { useAuth } from '@/lib/auth-context';
 import { AnimatedSphere } from './AnimatedSphere';
 import { CapabilityVisual, type CapabilityVisualType } from './CapabilitiesVisuals';
 import { HowItWorksSection } from './HowItWorksSection';
@@ -149,6 +150,7 @@ function CapabilityRow({
  * Optimus-faithful landing showcase for Inception (Sections 1 & 2 implemented).
  */
 export function OptimusLanding({ onNavigate, ready = true }: OptimusLandingProps) {
+  const { user, isDemo, enterDemo } = useAuth();
   const heroRef = useRef<HTMLElement>(null);
   const capabilitiesRef = useRef<HTMLElement>(null);
 
@@ -333,7 +335,7 @@ export function OptimusLanding({ onNavigate, ready = true }: OptimusLandingProps
             </p>
 
             <div
-              className={`flex flex-col sm:flex-row items-start gap-4 transition-all duration-700 delay-300 ${
+              className={`flex flex-wrap items-center gap-4 transition-all duration-700 delay-300 ${
                 isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               }`}
             >
@@ -348,6 +350,19 @@ export function OptimusLanding({ onNavigate, ready = true }: OptimusLandingProps
                   aria-hidden="true"
                 />
               </button>
+
+              {(!user || isDemo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isDemo) onNavigate('study', 'overview');
+                    else enterDemo({ route: 'study', section: 'overview' });
+                  }}
+                  className="inline-flex items-center justify-center h-14 px-8 text-base font-medium rounded-full border border-foreground/30 text-foreground bg-foreground/[0.06] hover:bg-foreground/[0.12] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                >
+                  Demo login
+                </button>
+              )}
 
               <button
                 type="button"

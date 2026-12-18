@@ -49,7 +49,7 @@ interface StudyRuntimeContextValue {
 const StudyRuntimeContext = createContext<StudyRuntimeContextValue | null>(null);
 
 export function StudyRuntimeProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [deletedSubjectUndo, setDeletedSubjectUndo] = useState<DeletedSubjectSnapshot | null>(null);
 
@@ -62,7 +62,8 @@ export function StudyRuntimeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const store = useStudyStore({
-    userId: user?.id ?? null,
+    userId: isDemo ? null : (user?.id ?? null),
+    storageKey: isDemo ? 'inception-study-demo-v1' : undefined,
     onError: notify,
     onImported: handleImported,
   });

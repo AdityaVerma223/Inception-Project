@@ -47,6 +47,7 @@ export function normalizeAuthIdentifier(raw: string): NormalizedIdentifier {
 
 interface AuthContextValue {
   user: User | null;
+  isDemo: boolean;
   authReady: boolean;
   signInOpen: boolean;
   pendingDestination: PendingDestination | null;
@@ -54,15 +55,27 @@ interface AuthContextValue {
   closeSignIn: () => void;
   setPendingDestination: (destination: PendingDestination | null) => void;
   clearPendingDestination: () => void;
+  enterDemo: (destination?: PendingDestination | null) => void;
   signOut: () => Promise<void>;
   isConfigured: boolean;
   phoneAuthEnabled: boolean;
 }
 
+const DEMO_USER = {
+  id: 'demo-user',
+  email: 'demo@inception.study',
+  aud: 'authenticated',
+  role: 'authenticated',
+  app_metadata: {},
+  user_metadata: {},
+  created_at: '2026-01-01T00:00:00.000Z',
+} as User;
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [sessionUser, setSessionUser] = useState<User | null>(null);
+  const [demoActive, setDemoActive] = useState(false);
   const [authReady, setAuthReady] = useState(!supabase);
   const [signInOpen, setSignInOpen] = useState(false);
   const [pendingDestination, setPendingDestination] = useState<PendingDestination | null>(null);
@@ -74,19 +87,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .getSession()
       .then(({ data }) => {
         if (!mounted) return;
-        setUser(data.session?.user ?? null);
+        const next = data.session?.user ?? null;
+        setSessionUser(next);
+        if (next) setDemoActive(false);
         setAuthReady(true);
       })
       .catch(() => {
         if (!mounted) return;
-        setUser(null);
+        setSessionUser(null);
         setAuthReady(true);
       });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
-      setUser(nextUser);
+      setSessionUser(nextUser);
+      if (nextUser) setDemoActive(false);
       setAuthReady(true);
       if (event === 'SIGNED_OUT') {
+        setDemoActive(false);
         setPendingDestination(null);
         setSignInOpen(false);
       }
@@ -113,27 +130,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPendingDestination(null);
   }, []);
 
+  const enterDemo = useCallback(
+    (destination?: PendingDestination | null) => {
+      if (sessionUser) return;
+      setPendingDestination(destination ?? { route: 'study', section: 'overview' });
+      setSignInOpen(false);
+      setDemoActive(true);
+    },
+    [sessionUser],
+  );
+
   const signOut = useCallback(async () => {
     setPendingDestination(null);
     setSignInOpen(false);
+    if (demoActive && !sessionUser) {
+      setDemoActive(false);
+      return;
+    }
+    setDemoActive(false);
     if (!supabase) {
-      setUser(null);
+      setSessionUser(null);
       return;
     }
     await supabase.auth.signOut();
-  }, []);
+  }, [demoActive, sessionUser]);
+
+  const isDemo = demoActive && !sessionUser;
+  const user = sessionUser ?? (demoActive ? DEMO_USER : null);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        authReady,
+        isDemo,
+        authReady: authReady || demoActive,
         signInOpen,
         pendingDestination,
         openSignIn,
         closeSignIn,
         setPendingDestination,
         clearPendingDestination,
+        enterDemo,
         signOut,
         isConfigured: isSupabaseConfigured,
         phoneAuthEnabled: ENABLE_PHONE_AUTH,

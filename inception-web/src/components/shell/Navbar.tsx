@@ -29,7 +29,7 @@ export function Navbar({
   onOpenSearch,
   sessionCount = CONTENT.brand.liveCount,
 }: NavbarProps) {
-  const { user, signOut } = useAuth();
+  const { user, isDemo, signOut } = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -319,7 +319,7 @@ export function Navbar({
                 }}
               >
                 <LogOut size={15} aria-hidden="true" />
-                <span>Sign out</span>
+                <span>{isDemo ? 'Exit demo' : 'Sign out'}</span>
               </button>
             ) : (
               <button

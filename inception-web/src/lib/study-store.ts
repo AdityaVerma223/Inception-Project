@@ -129,12 +129,12 @@ export function computePriorityScore(task: StudyTask, subject?: StudySubject): n
   return Math.min(99, impWeight + confBoost + urgency);
 }
 
-function loadInitialState(): StudyState {
+function loadInitialState(storageKey = STORAGE_KEY): StudyState {
   try {
     try {
       localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {}
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw) as Partial<StudyState>;
     return {
@@ -153,13 +153,14 @@ function loadInitialState(): StudyState {
 
 export interface UseStudyStoreOptions {
   userId?: string | null;
+  storageKey?: string;
   onError?: (msg: string) => void;
   onImported?: () => void;
 }
 
 export function useStudyStore(options: UseStudyStoreOptions = {}) {
-  const { userId = null, onError, onImported } = options;
-  const [state, setState] = useState<StudyState>(loadInitialState);
+  const { userId = null, storageKey = STORAGE_KEY, onError, onImported } = options;
+  const [state, setState] = useState<StudyState>(() => loadInitialState(storageKey));
   const stateRef = useRef(state);
   stateRef.current = state;
   const notesTimerRef = useRef<number | null>(null);
@@ -167,19 +168,19 @@ export function useStudyStore(options: UseStudyStoreOptions = {}) {
   // Persist workspace locally so edits survive sign-out and offline reloads
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {}
-  }, [state]);
+  }, [state, storageKey]);
 
   // On sign-in: load cloud data or import local data once; on sign-out: restore guest localStorage.
   useEffect(() => {
     if (!userId) {
-      setState(loadInitialState());
+      setState(loadInitialState(storageKey));
       return;
     }
     let cancelled = false;
 
-    syncWorkspaceOnLogin(userId, loadInitialState())
+    syncWorkspaceOnLogin(userId, loadInitialState(storageKey))
       .then(({ state: synced, imported }) => {
         if (cancelled) return;
         setState(synced);

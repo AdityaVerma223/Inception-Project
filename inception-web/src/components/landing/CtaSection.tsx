@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { type RouteId, type StudySectionSlug } from '@/content';
+import { useAuth } from '@/lib/auth-context';
 import { AnimatedTetrahedron } from './AnimatedTetrahedron';
 
 interface CtaSectionProps {
@@ -8,6 +9,7 @@ interface CtaSectionProps {
 }
 
 export function CtaSection({ onNavigate }: CtaSectionProps) {
+  const { user, isDemo, enterDemo } = useAuth();
   const [isVisible, setIsVisible] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     typeof window !== 'undefined'
@@ -90,7 +92,7 @@ export function CtaSection({ onNavigate }: CtaSectionProps) {
                   routine.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-start gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                   <button
                     type="button"
                     onClick={() => onNavigate('study', 'overview')}
@@ -102,6 +104,18 @@ export function CtaSection({ onNavigate }: CtaSectionProps) {
                       aria-hidden="true"
                     />
                   </button>
+                  {(!user || isDemo) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isDemo) onNavigate('study', 'overview');
+                        else enterDemo({ route: 'study', section: 'overview' });
+                      }}
+                      className="inline-flex items-center justify-center h-14 px-8 text-base font-medium rounded-full border border-foreground/30 text-foreground bg-foreground/[0.06] hover:bg-foreground/[0.12] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                    >
+                      Demo login
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleScrollToFeatures}
